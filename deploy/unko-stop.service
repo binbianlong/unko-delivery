@@ -1,0 +1,6 @@
+[Unit]
+Description=Stop unko delivery after the observation period
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl disable --now unko.service

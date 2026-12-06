@@ -1,0 +1,4 @@
+maxminddb>=2.6
+pycountry>=24.6
+plotly>=6.0
+kaleido>=1.0

@@ -1,0 +1,10 @@
+# 実験データ（生のIPアドレスを含むためコミットしない）
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+.DS_Store
+.env
