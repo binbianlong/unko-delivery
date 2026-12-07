@@ -111,11 +111,10 @@ gcloud config set project <PROJECT_ID>
 
 > 自分で外からアクセスすると集計に混ざるので注意（確認は VM 内から `curl 127.0.0.1:8080`）。
 
-途中経過:
+途中経過（SSH でログを読むだけなので実験には影響しない。IP は末尾マスク）:
 
 ```sh
-gcloud compute ssh unko-honeypot --zone us-west1-b \
-  --command 'sudo wc -l /var/log/unko/access.jsonl; sudo tail -n 5 /var/log/unko/access.jsonl'
+./deploy/status.sh
 ```
 
 ### 2. 24時間後: 自動停止 → ログ回収と後片付け
