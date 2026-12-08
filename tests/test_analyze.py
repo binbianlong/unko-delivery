@@ -42,6 +42,7 @@ class HelpersTest(unittest.TestCase):
         self.assertEqual(analyze.guess_protocol({"raw_hex": "160301"}), "TLS（HTTPS など）")
         self.assertEqual(analyze.guess_protocol({"raw_hex": b"SSH-2.0-Go".hex()}), "SSH")
         self.assertEqual(analyze.guess_protocol({"raw_hex": "0300002b"}), "RDP（Windows リモートデスクトップ）")
+        self.assertEqual(analyze.guess_protocol({"raw_hex": "6c000b0000000000"}), "X11（Linux の画面表示）")
 
     def test_csv_safe(self):
         self.assertEqual(analyze.csv_safe("=HYPERLINK(\"x\")"), "'=HYPERLINK(\"x\")")

@@ -84,6 +84,8 @@ def guess_protocol(rec: dict) -> str:
         return "TLS（HTTPS など）"
     if b.startswith(b"SSH-"):
         return "SSH"
+    if b[:1] in (b"l", b"B") and b[2:4] in (b"\x0b\x00", b"\x00\x0b"):
+        return "X11（Linux の画面表示）"
     if b[:2] == b"\x03\x00":
         return "RDP（Windows リモートデスクトップ）"
     if b"\xffSMB" in b[:8] or b"\xfeSMB" in b[:8]:
@@ -465,10 +467,20 @@ def main() -> None:
         texts = [r.get("body") or ""]
         if (r.get("path") or "").startswith("/"):
             texts.append(r["path"])
+        # User-Agent の URL は調査スキャナーの名乗り（連絡先）なので別に数える
         texts += [v or "" for k, v in (r.get("headers") or [])
-                  if (k or "").lower() not in BENIGN_HEADERS | {"referer", "origin"}]
+                  if (k or "").lower() not in BENIGN_HEADERS | {"referer", "origin", "user-agent"}]
         for t in texts:
             urls.update(set(URL_RE.findall(t)))
+
+    # ---- 名乗っているスキャナー（User-Agent に連絡先 URL を書いている） ------------
+    scanner_sites: Counter = Counter()
+    scanner_ips: dict[str, set] = defaultdict(set)
+    for r in requests:
+        for u in set(URL_RE.findall(r.get("ua") or "")):
+            site = re.sub(r"(?i)^[a-z]+://([^/:]+).*", r"\1", u)
+            scanner_sites[site] += 1
+            scanner_ips[site].add(r["ip"])
 
     # ---- HTTP 以外の通信 / 空の接続 ---------------------------------------
     protocols = Counter(guess_protocol(r) for r in raws)
@@ -544,6 +556,12 @@ def main() -> None:
     md.append("\n\n#### ダウンロードさせようとした URL\n")
     md.append(md_table(["URL（無害化済み）", "出現数"], [
         [md_code(defang(u), 100), f"{n:,}"] for u, n in urls.most_common(args.top)
+    ]))
+    md.append("\n\n#### 調査目的と名乗っているスキャナー\n")
+    md.append("User-Agent に連絡先やオプトアウト方法の URL を書いているアクセスです。\n")
+    md.append(md_table(["名乗っているサイト（無害化済み）", "リクエスト数", "ユニークIP"], [
+        [md_code(defang("https://" + s_)), f"{n:,}", len(scanner_ips[s_])]
+        for s_, n in scanner_sites.most_common(args.top)
     ]))
     md.append("\n\n#### ヘッダーに仕込まれた攻撃\n")
     md.append(md_table(["種類", "リクエスト数", "ユニークIP", "例"], [
